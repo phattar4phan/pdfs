@@ -15,10 +15,13 @@
           clippy
           pkg-config
           pdfium-binaries
+          chafa
+          glib
         ];
         env.PDFIUM_LIB_PATH = "${pkgs.pdfium-binaries}/lib";
         shellHook = ''
-          export LD_LIBRARY_PATH=${pkgs.pdfium-binaries}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+          export LD_LIBRARY_PATH=${pkgs.pdfium-binaries}/lib:${pkgs.chafa}/lib:${pkgs.glib}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+          export PKG_CONFIG_PATH=${pkgs.glib.dev}/lib/pkgconfig:${pkgs.chafa}/lib/pkgconfig''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}
         '';
       };
     });
@@ -26,10 +29,11 @@
       default = pkgs.rustPlatform.buildRustPackage {
         pname = "pdfs"; version = "0.1.0"; src = ./.;
         cargoLock.lockFile = ./Cargo.lock;
-        nativeBuildInputs = with pkgs; [ makeWrapper ];
+        nativeBuildInputs = with pkgs; [ pkg-config makeWrapper ];
+        buildInputs = [ pkgs.chafa pkgs.glib ];
         postFixup = ''
           wrapProgram $out/bin/pdfs \
-            --prefix LD_LIBRARY_PATH : "${pkgs.pdfium-binaries}/lib" \
+            --prefix LD_LIBRARY_PATH : "${pkgs.pdfium-binaries}/lib:${pkgs.chafa}/lib:${pkgs.glib}/lib" \
             --set PDFIUM_LIB_PATH "${pkgs.pdfium-binaries}/lib"
         '';
         meta.mainProgram = "pdfs";
